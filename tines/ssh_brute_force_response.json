@@ -1,0 +1,226 @@
+{
+  "schema_version": 31,
+  "standard_lib_version": 113,
+  "action_runtime_version": 99,
+  "name": "SSH Brute Force Response",
+  "description": null,
+  "guid": "e998bbc4e5076219185c4918686e339b",
+  "slug": "ssh_brute_force_response",
+  "agents": [
+    {
+      "type": "Agents::WebhookAgent",
+      "name": "Receive SSH alert",
+      "disabled": false,
+      "description": null,
+      "guid": "51453c7ba40281070421028e1f4a53ec",
+      "origin_story_identifier": "cloud:aa98fdcc38a3cde0f486265c8cba3ed6:e998bbc4e5076219185c4918686e339b",
+      "options": {
+        "path": "51d5f349af9191b19ee8bca337f300be",
+        "secret": "ffa7b7f09c24dae9ef66ad68fee0dbfc",
+        "verbs": "get,post"
+      },
+      "reporting": {
+        "time_saved_value": 0,
+        "time_saved_unit": "minutes"
+      },
+      "monitoring": {
+        "monitor_all_events": false,
+        "monitor_failures": false,
+        "monitor_no_events_emitted": null
+      },
+      "template": {
+        "created_from_template_guid": null,
+        "created_from_template_version": null,
+        "template_tags": []
+      },
+      "width": null
+    },
+    {
+      "type": "Agents::HTTPRequestAgent",
+      "name": "Enrich IP",
+      "disabled": false,
+      "description": null,
+      "guid": "fe1125fae6d0b8c42f099bf7678accee",
+      "origin_story_identifier": "cloud:aa98fdcc38a3cde0f486265c8cba3ed6:e998bbc4e5076219185c4918686e339b",
+      "options": {
+        "url": "http://ip-api.com/json/<<receive_ssh_alert.body.source_ip>>?fields=status,country,city,isp,org,as,query,proxy,hosting",
+        "content_type": "application_json",
+        "method": "get",
+        "payload": {
+          "key": "value",
+          "array_example": [
+            "foo",
+            "bar"
+          ],
+          "object_example": {
+            "key": "value"
+          }
+        }
+      },
+      "reporting": {
+        "time_saved_value": 0,
+        "time_saved_unit": "minutes"
+      },
+      "monitoring": {
+        "monitor_all_events": false,
+        "monitor_failures": false,
+        "monitor_no_events_emitted": null
+      },
+      "template": {
+        "created_from_template_guid": null,
+        "created_from_template_version": null,
+        "template_tags": []
+      },
+      "width": null,
+      "schedule": null
+    },
+    {
+      "type": "Agents::EventTransformationAgent",
+      "name": "Triage",
+      "disabled": false,
+      "description": null,
+      "guid": "cb456cf1913a24d5fc83bfd721c29745",
+      "origin_story_identifier": "cloud:aa98fdcc38a3cde0f486265c8cba3ed6:e998bbc4e5076219185c4918686e339b",
+      "options": {
+        "mode": "message_only",
+        "loop": false,
+        "payload": "Priority: <<IF(AND(enrich_ip.body.proxy, enrich_ip.body.hosting), \"P1 - high risk (anonymizing proxy in datacenter)\", \"P2 - standard\")>>\nSource: <<receive_ssh_alert.body.source_ip>> (<<enrich_ip.body.country>>, <<enrich_ip.body.org>>)\nAttempts: <<receive_ssh_alert.body.failed_attempts>> on accounts <<JOIN(receive_ssh_alert.body.targeted_users, \", \")>>\nRecommended action: block the IP and review targeted accounts"
+      },
+      "reporting": {
+        "time_saved_value": 0,
+        "time_saved_unit": "minutes"
+      },
+      "monitoring": {
+        "monitor_all_events": false,
+        "monitor_failures": false,
+        "monitor_no_events_emitted": null
+      },
+      "template": {
+        "created_from_template_guid": null,
+        "created_from_template_version": null,
+        "template_tags": []
+      },
+      "width": null,
+      "schedule": null
+    },
+    {
+      "type": "Agents::EmailAgent",
+      "name": "Notify analyst (e-mail)",
+      "disabled": false,
+      "description": null,
+      "guid": "87de42bd4e37dd6ae96e6afa72103c7d",
+      "origin_story_identifier": "cloud:aa98fdcc38a3cde0f486265c8cba3ed6:e998bbc4e5076219185c4918686e339b",
+      "options": {
+        "recipients": [],
+        "reply_to": "",
+        "sender_name": "mini soar",
+        "subject": "[SOC] SSH brute force from <<receive_ssh_alert.body.source_ip>>",
+        "body": "<<triage>>",
+        "advanced_html": true,
+        "cc": [],
+        "bcc": [],
+        "sender_address": ""
+      },
+      "reporting": {
+        "time_saved_value": 0,
+        "time_saved_unit": "minutes"
+      },
+      "monitoring": {
+        "monitor_all_events": false,
+        "monitor_failures": false,
+        "monitor_no_events_emitted": null
+      },
+      "template": {
+        "created_from_template_guid": null,
+        "created_from_template_version": null,
+        "template_tags": []
+      },
+      "width": null,
+      "schedule": null
+    },
+    {
+      "type": "Agents::HTTPRequestAgent",
+      "name": "Notify Discord",
+      "disabled": false,
+      "description": null,
+      "guid": "f8789b6e0ca27897f372b7e10a7c07d5",
+      "origin_story_identifier": "cloud:aa98fdcc38a3cde0f486265c8cba3ed6:e998bbc4e5076219185c4918686e339b",
+      "options": {
+        "url": "<<CREDENTIAL.discord_webhook>>",
+        "content_type": "application_json",
+        "method": "post",
+        "payload": {
+          "content": "**[SOC] SSH brute force from <<receive_ssh_alert.body.source_ip>>**\n<<triage>>"
+        }
+      },
+      "reporting": {
+        "time_saved_value": 0,
+        "time_saved_unit": "minutes"
+      },
+      "monitoring": {
+        "monitor_all_events": false,
+        "monitor_failures": false,
+        "monitor_no_events_emitted": null
+      },
+      "template": {
+        "created_from_template_guid": null,
+        "created_from_template_version": null,
+        "template_tags": []
+      },
+      "width": null,
+      "schedule": null
+    }
+  ],
+  "diagram_notes": [],
+  "links": [
+    {
+      "source": 0,
+      "receiver": 1
+    },
+    {
+      "source": 1,
+      "receiver": 2
+    },
+    {
+      "source": 2,
+      "receiver": 3
+    },
+    {
+      "source": 2,
+      "receiver": 4
+    }
+  ],
+  "diagram_layout": "{\"51453c7ba40281070421028e1f4a53ec\":[510,60],\"87de42bd4e37dd6ae96e6afa72103c7d\":[510,525],\"cb456cf1913a24d5fc83bfd721c29745\":[510,375],\"f8789b6e0ca27897f372b7e10a7c07d5\":[780,525],\"fe1125fae6d0b8c42f099bf7678accee\":[510,210]}",
+  "story_library_metadata": {},
+  "monitor_failures": false,
+  "synchronous_webhooks_enabled": false,
+  "integrations": [],
+  "sections": [],
+  "parent_only_send_to_story": false,
+  "send_to_story_timeout_enabled": false,
+  "send_to_story_timeout_duration_seconds": null,
+  "keep_events_for": 86400,
+  "reporting_status": true,
+  "send_to_story_enabled": false,
+  "entry_agent_guid": null,
+  "exit_agent_guids": [],
+  "api_entry_action_guids": [],
+  "api_exit_action_guids": [],
+  "send_to_story_access": null,
+  "send_to_story_access_source": 0,
+  "send_to_story_skill_use_requires_confirmation": true,
+  "pages": [],
+  "tags": [],
+  "time_saved_unit": "minutes",
+  "time_saved_value": 0,
+  "origin_story_identifier": "cloud:aa98fdcc38a3cde0f486265c8cba3ed6:e998bbc4e5076219185c4918686e339b",
+  "recipients": [],
+  "integration_product": null,
+  "integration_vendor": null,
+  "llm_product_instructions": "",
+  "start_reference": null,
+  "app_endpoints": [],
+  "send_to_stories": [],
+  "exported_at": "2026-12-13T03:30:44Z",
+  "icon": ":derelict_house_building:"
+}

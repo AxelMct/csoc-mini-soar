@@ -26,4 +26,4 @@ python src/log_generator.py
 echo "[4/4] Détection et envoi à Tines..."
 python src/detector.py
 
-echo "Démo terminée. Vérifie Tines (Events) et ta boîte mail."
+echo "Démo terminée. Vérifie Discord et ta boîte mail."
